@@ -772,6 +772,69 @@
   const auth = getAuth(app);
   const provider = new GoogleAuthProvider();
 
+  // உரிமையாளர் UID லாக் செய்யப்பட்டது
+  const OWNER_UID = "TlsKCwYhoycb1x5kAJObx8fCMaD3";
+
+  window.slFindGoogleLogin = async () => {
+    await signInWithPopup(auth, provider);
+  };
+
+  function syncOwnerUI(isOwner, user) {
+    window.currentUser = user || null;
+    window.isOwnerUnlocked = isOwner;
+    window.ownerFreeMode = isOwner;
+
+    const btn = document.getElementById("ownerModeBtn");
+    if (btn) {
+      btn.style.display = isOwner ? "inline-flex" : "none";
+      btn.textContent = isOwner ? "🔓 Owner Free Mode (Owner)" : "🔒 Owner Free Mode";
+    }
+
+    const loginBtn = document.getElementById("googleLoginBtn");
+    if (loginBtn) {
+      loginBtn.textContent = user ? (isOwner ? "Owner Login ✓" : "Logged In") : "Google Login";
+    }
+
+    // ஏற்கனவே உள்ள OWNER MODE பேனர் / பட்டன்களை மற்றவர்களுக்கு மறைக்க
+    document.querySelectorAll("*").forEach((el) => {
+      if (el.children.length === 0) return;
+      const txt = (el.innerText || "").trim();
+      if (txt.includes("OWNER MODE") && txt.includes("இலவசம்")) {
+        el.style.display = isOwner ? "" : "none";
+      }
+    });
+  }
+
+  onAuthStateChanged(auth, (user) => {
+    const isOwner = Boolean(user && user.uid === OWNER_UID);
+    syncOwnerUI(isOwner, user);
+  });
+</script>
+
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+  import {
+    getAuth,
+    GoogleAuthProvider,
+    signInWithPopup,
+    onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyC7gNvks_znJZJsYoSFOu0AcS-ushcSeCE",
+    authDomain: "sl-find.firebaseapp.com",
+    projectId: "sl-find",
+    storageBucket: "sl-find.firebasestorage.app",
+    messagingSenderId: "553544913990",
+    appId: "1:553544913990:web:2e332723a0b199946a2647",
+    measurementId: "G-P7GEXGZQ5T"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  getAnalytics(app);
+  const auth = getAuth(app);
+  const provider = new GoogleAuthProvider();
+
   const OWNER_UID = "REPLACE_WITH_YOUR_UID";
 
   window.slFindGoogleLogin = async () => {
