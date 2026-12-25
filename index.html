@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SL Find - இலங்கை விளம்பர தேடல்</title>
+  <style>
+    :root {
+      --blue: #0d47a1;
+      --blue-light: #1976d2;
+      --yellow: #ffca28;
+      --orange: #ff6f00;
+      --bg: #f4f7fc;
+      --card: #ffffff;
+      --text: #1a237e;
+      --muted: #5f6368;
+      --success: #2e7d32;
+      --danger: #d32f2f;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: #222; padding-bottom: 80px; }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, var(--blue), var(--blue-light));
+      color: white;
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 1.3rem; font-weight: 800; letter-spacing: 0.5px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--yellow), var(--orange));
+      display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-icon {
+      background: rgba(255,255,255,0.18); color: white; border: none;
+      padding: 7px 10px; border-radius: 8px; cursor: pointer; font-weight: 600;
+      position: relative; font-size: 0.85rem;
+    }
+    .badge {
+      position: absolute; top: -5px; right: -5px; background: var(--danger);
+      color: white; font-size: 0.7rem; padding: 2px 6px; border-radius: 50%;
+      font-weight: bold; display: none;
+    }
+    .badge.show { display: inline-block; }
+
+    /* Search & Filters */
+    .search-bar {
+      margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;
+    }
+    .search-bar input, .search-bar select {
+      padding: 9px 12px; border-radius: 8px; border: none; font-size: 0.9rem; outline: none;
+    }
+    .search-bar input { flex: 2; min-width: 160px; }
+    .search-bar select { flex: 1; min-width: 130px; background: #fff; }
+
+    /* Container */
+    .container { max-width: 960px; margin: 16px auto; padding: 0 12px; }
+
+    /* Status Banner */
+    .banner {
+      background: linear-gradient(90deg, #fff8e1, #ffe0b2);
+      border-left: 5px solid var(--orange);
+      padding: 10px 14px; border-radius: 8px; margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      font-size: 0.9rem;
+    }
+    .owner-tag {
+      background: var(--success); color: white; padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: bold;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 9px 14px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.9rem;
+    }
+    .btn-primary { background: var(--orange); color: white; }
+    .btn-secondary { background: var(--blue); color: white; }
+    .btn-yellow { background: var(--yellow); color: #111; }
+    .btn-outline { background: transparent; border: 1.5px solid var(--blue); color: var(--blue); }
+
+    /* Grid */
+    .ads-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .ad-card {
+      background: var(--card); border-radius: 12px; overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08); display: flex; flex-direction: column;
+      border-top: 4px solid var(--yellow);
+    }
+    .ad-body { padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+    .ad-cat {
+      font-size: 0.75rem; color: var(--blue); background: #e3f2fd;
+      padding: 2px 8px; border-radius: 4px; width: fit-content; font-weight: 700;
+    }
+    .ad-title { font-size: 1.05rem; font-weight: 700; color: #111; }
+    .ad-price { font-size: 1.15rem; font-weight: 800; color: var(--orange); }
+    .ad-meta { font-size: 0.8rem; color: var(--muted); }
+    .ad-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; border-top: 1px solid #eee; }
+    .ad-actions button, .ad-actions a {
+      flex: 1; text-align: center; text-decoration: none; padding: 7px; border-radius: 6px; font-size: 0.82rem; font-weight: 700; cursor: pointer; border: none;
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+      display: none; align-items: center; justify-content: center; z-index: 200; padding: 14px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: white; width: 100%; max-width: 440px; border-radius: 14px;
+      padding: 18px; max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-header h3 { color: var(--blue); font-size: 1.15rem; }
+    .close-btn { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: #666; }
+
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; color: #333; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 9px 10px; border: 1.5px solid #cfd8dc; border-radius: 8px; font-size: 0.9rem;
+    }
+    .card-row { display: flex; gap: 8px; }
+    .card-row > div { flex: 1; }
+
+    /* Chat Box */
+    .chat-messages {
+      height: 220px; overflow-y: auto; border: 1px solid #e0e0e0;
+      border-radius: 8px; padding: 10px; background: #fafafa; margin-bottom: 10px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .msg { padding: 7px 10px; border-radius: 8px; max-width: 82%; font-size: 0.85rem; }
+    .msg.sent { background: var(--blue); color: white; align-self: flex-end; }
+    .msg.recv { background: #e3f2fd; color: #111; align-self: flex-start; }
+    .msg-meta { font-size: 0.68rem; opacity: 0.75; margin-top: 2px; }
+
+    /* Notification List */
+    .notif-item {
+      padding: 10px; border-bottom: 1px solid #eee; font-size: 0.88rem;
+    }
+    .notif-item:last-child { border-bottom: none; }
+    .notif-item strong { color: var(--blue); }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #222; color: white; padding: 10px 18px; border-radius: 25px;
+      font-size: 0.88rem; z-index: 300; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+
+    /* Bottom FAB */
+    .fab {
+      position: fixed; bottom: 18px; right: 18px;
+      background: linear-gradient(135deg, var(--orange), #e65100);
+      color: white; border: none; padding: 13px 18px; border-radius: 30px;
+      font-weight: 800; font-size: 0.95rem; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(255,111,0,0.45); z-index: 150;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <div class="brand-icon">🔍</div>
+      <span>SL Find</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon" onclick="toggleLang()" id="langBtn">EN</button>
+      <button class="btn-icon" onclick="openNotifModal()">
+        🔔 <span class="badge" id="notifBadge">0</span>
+      </button>
+      <button class="btn-icon" onclick="openLoginModal()" id="authBtn">Login</button>
+    </div>
+  </div>
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="பொருள், பிராண்ட் தேடுக..." oninput="renderAds()" />
+    <select id="districtFilter" onchange="renderAds()"></select>
+    <select id="categoryFilter" onchange="renderAds()"></select>
+  </div>
+</header>
+
+<div class="container">
+  <div class="banner" id="statusBanner">
+    <div id="userStatusText">விளம்பரம் பதிவிட <strong>Login</strong> செய்யவும். 1-வது விளம்பரம் இலவசம், 2-வது முதல் <strong>ரூ. 100</strong>.</div>
+    <button class="btn btn-yellow" onclick="enableOwnerMode()" id="ownerBtn">👑 Owner Free Mode</button>
+  </div>
+
+  <div class="ads-grid" id="adsGrid"></div>
+</div>
+
+<button class="fab" onclick="handlePostClick()" id="postFab">➕ விளம்பரம் பதிவிடு</button>
+
+<!-- Login / OTP Modal -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 data-t="loginTitle">OTP Login</h3>
+      <button class="close-btn" onclick="closeModal('loginModal')">×</button>
+    </div>
+    <div id="otpStep1">
+      <div class="form-group">
+        <label data-t="contactLabel">தொலைபேசி எண் அல்லது மின்னஞ்சல்</label>
+        <input type="text" id="loginContact" placeholder="07XXXXXXXX / name@mail.com" />
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="sendOTP()" data-t="sendOtpBtn">OTP அனுப்புக</button>
+    </div>
+    <div id="otpStep2" style="display:none">
+      <p style="font-size:0.85rem; margin-bottom:8px; color:var(--success);" id="otpHint"></p>
+      <div class="form-group">
+        <label>OTP Code</label>
+        <input type="text" id="otpInput" placeholder="6-digit OTP" />
+      </div>
+      <button class="btn btn-secondary" style="width:100%" onclick="verifyOTP()" data-t="verifyBtn">உறுதிசெய்து உள்நுழைக</button>
+    </div>
+  </div>
+</div>
+
+<!-- Post Ad Modal -->
+<div class="modal-overlay" id="postModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 data-t="postAdTitle">புதிய விளம்பரம்</h3>
+      <button class="close-btn" onclick="closeModal('postModal')">×</button>
+    </div>
+    <div class="form-group">
+      <label data-t="prodName">பொருள் / தலைப்பு</label>
+      <input type="text" id="adTitle" placeholder="உதா: Samsung A34 5G" />
+    </div>
+    <div class="form-group">
+      <label data-t="brandLabel">பிராண்ட் (Brand)</label>
+      <input type="text" id="adBrand" placeholder="உதா: Samsung / Toyota / Singer" />
+    </div>
+    <div class="form-group">
+      <label data-t="catLabel">வகை (Category)</label>
+      <select id="adCategory"></select>
+    </div>
+    <div class="form-group">
+      <label data-t="distLabel">மாவட்டம் (District)</label>
+      <select id="adDistrict"></select>
+    </div>
+    <div class="form-group">
+      <label data-t="priceLabel">விலை (LKR)</label>
+      <input type="number" id="adPrice" placeholder="உதா: 45000" />
+    </div>
+    <div class="form-group">
+      <label data-t="sellerContact">தொடர்பு எண் / மின்னஞ்சல்</label>
+      <input type="text" id="adContact" />
+    </div>
+    <div id="feeInfo" style="padding:8px; background:#e8f5e9; color:#2e7d32; border-radius:6px; font-size:0.85rem; margin-bottom:10px; font-weight:700;"></div>
+    <button class="btn btn-primary" style="width:100%" onclick="submitAdForm()" id="submitAdBtn">தொடர்க</button>
+  </div>
+</div>
+
+<!-- Card Payment Modal (PayHere Ready UI) -->
+<div class="modal-overlay" id="payModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>💳 Card Payment (LKR 100.00)</h3>
+      <button class="close-btn" onclick="closeModal('payModal')">×</button>
+    </div>
+    <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">
+      2-வது விளம்பரத்தில் இருந்து ஒவ்வொன்றுக்கும் <strong>ரூ. 100 (LKR)</strong> கட்டணம். (Visa / MasterCard)
+    </p>
+    <div class="form-group">
+      <label>Card Number</label>
+      <input type="text" id="cardNumber" placeholder="4111 1111 1111 1111" maxlength="19" />
+    </div>
+    <div class="card-row">
+      <div class="form-group">
+        <label>Expiry (MM/YY)</label>
+        <input type="text" id="cardExpiry" placeholder="12/28" maxlength="5" />
+      </div>
+      <div class="form-group">
+        <label>CVV</label>
+        <input type="password" id="cardCvv" placeholder="123" maxlength="4" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Card Holder Name</label>
+      <input type="text" id="cardName" placeholder="Name on Card" />
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="processCardPayment()">
+      ✅ Pay LKR 100 & Publish Ad
+    </button>
+    <p style="font-size:0.75rem; color:#777; margin-top:8px; text-align:center;">
+      * Demo mode: நிஜப் பணம் பிடிக்கப்படாது. Live செய்ய PayHere Merchant ID இணைக்கவும்.
+    </p>
+  </div>
+</div>
+
+<!-- Chat Modal -->
+<div class="modal-overlay" id="chatModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="chatTitle">💬 Chat</h3>
+      <button class="close-btn" onclick="closeModal('chatModal')">×</button>
+    </div>
+    <div class="chat-messages" id="chatMessages"></div>
+    <div style="display:flex; gap:8px;">
+      <input type="text" id="chatInput" placeholder="செய்தி எழுதுங்கள்..." style="flex:1; padding:9px; border:1.5px solid #cfd8dc; border-radius:8px;" />
+      <button class="btn btn-secondary" onclick="sendChatMessage()">அனுப்பு</button>
+    </div>
+  </div>
+</div>
+
+<!-- Notifications Modal -->
+<div class="modal-overlay" id="notifModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>🔔 Notifications</h3>
+      <button class="close-btn" onclick="closeModal('notifModal')">×</button>
+    </div>
+    <div id="notifList"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const DISTRICTS = [
+    "All Districts", "Colombo", "Gampaha", "Kalutara", "Kandy", "Matale", "Nuwara Eliya",
+    "Galle", "Matara", "Hambantota", "Jaffna", "Kilinochchi", "Mannar", "Vavuniya",
+    "Mullaitivu", "Batticaloa", "Ampara", "Trincomalee", "Kurunegala", "Puttalam",
+    "Anuradhapura", "Polonnaruwa", "Badulla", "Monaragala", "Ratnapura", "Kegalle"
+  ];
+
+  const CATEGORIES = [
+    "All Categories", "Mobiles", "Electronics", "Vehicles", "Property",
+    "Jobs", "Services", "Home & Garden", "Fashion", "Food", "Other"
+  ];
+
+  const T = {
+    ta: {
+      loginTitle: "OTP உள்நுழைவு", contactLabel: "தொலைபேசி எண் அல்லது மின்னஞ்சல்",
+      sendOtpBtn: "OTP அனுப்புக", verifyBtn: "உறுதிசெய்து உள்நுழைக",
+      postAdTitle: "புதிய விளம்பரம் பதிவிடுக", prodName: "பொருள் / தலைப்பு",
+      brandLabel: "பிராண்ட் (Brand)", catLabel: "வகை (Category)", distLabel: "மாவட்டம்",
+      priceLabel: "விலை (LKR)", sellerContact: "தொடர்பு எண் / மின்னஞ்சல்",
+      postFab: "➕ விளம்பரம் பதிவிடு", call: "📞 அழைக்க", chat: "💬 Chat"
+    },
+    en: {
+      loginTitle: "OTP Login", contactLabel: "Phone Number or Email",
+      sendOtpBtn: "Send OTP", verifyBtn: "Verify & Login",
+      postAdTitle: "Post New Ad", prodName: "Product / Title",
+      brandLabel: "Brand", catLabel: "Category", distLabel: "District",
+      priceLabel: "Price (LKR)", sellerContact: "Phone / Email",
+      postFab: "➕ Post Ad", call: "📞 Call", chat: "💬 Chat"
+    }
+  };
+
+  let lang = "ta";
+  let currentUser = JSON.parse(localStorage.getItem("slfind_user")) || null;
+  let generatedOTP = "";
+  let pendingAd = null;
+  let activeChatAdId = null;
+
+  let ads = JSON.parse(localStorage.getItem("slfind_ads")) || [
+    {
+      id: 1, title: "Samsung Galaxy A34 5G", brand: "Samsung", category: "Mobiles",
+      district: "Vavuniya", price: 68000, contact: "0771234567", seller: "0771234567",
+      date: "Today"
+    },
+    {
+      id: 2, title: "Portable 4G Wi-Fi Router", brand: "Huawei", category: "Electronics",
+      district: "Colombo", price: 9500, contact: "0719876543", seller: "0719876543",
+      date: "Today"
+    }
+  ];
+
+  let chats = JSON.parse(localStorage.getItem("slfind_chats")) || {};
+  let notifications = JSON.parse(localStorage.getItem("slfind_notifs")) || [];
+
+  function saveState() {
+    localStorage.setItem("slfind_user", JSON.stringify(currentUser));
+    localStorage.setItem("slfind_ads", JSON.stringify(ads));
+    localStorage.setItem("slfind_chats", JSON.stringify(chats));
+    localStorage.setItem("slfind_notifs", JSON.stringify(notifications));
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    setTimeout(() => { t.style.display = "none"; }, 3200);
+  }
+
+  function initSelects() {
+    const df = document.getElementById("districtFilter");
+    const cf = document.getElementById("categoryFilter");
+    const adDist = document.getElementById("adDistrict");
+    const adCat = document.getElementById("adCategory");
+
+    df.innerHTML = DISTRICTS.map(d => `<option value="${d}">${d}</option>`).join("");
+    cf.innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join("");
+    adDist.innerHTML = DISTRICTS.slice(1).map(d => `<option value="${d}">${d}</option>`).join("");
+    adCat.innerHTML = CATEGORIES.slice(1).map(c => `<option value="${c}">${c}</option>`).join("");
+  }
+
+  function updateUI() {
+    const authBtn = document.getElementById("authBtn");
+    const statusText = document.getElementById("userStatusText");
+    const ownerBtn = document.getElementById("ownerBtn");
+
+    if (currentUser) {
+      authBtn.textContent = currentUser.isOwner ? "👑 Owner" : "Logout";
+      if (currentUser.isOwner) {
+        statusText.innerHTML = `<span class="owner-tag">OWNER MODE</span> உங்களுக்கு அனைத்து விளம்பரங்களும் முற்றிலும் <strong>இலவசம்!</strong>`;
+        ownerBtn.style.display = "none";
+      } else {
+        const feeText = currentUser.adCount === 0
+          ? "உங்கள் <strong>1-வது விளம்பரம் இலவசம்!</strong>"
+          : "அடுத்த விளம்பரத்திற்கு <strong>ரூ. 100 (Card Payment)</strong>";
+        statusText.innerHTML = `வணக்கம் <strong>${currentUser.contact}</strong> | பதிவு செய்தவை: ${currentUser.adCount} | ${feeText}`;
+        ownerBtn.style.display = "inline-block";
+      }
+    } else {
+      authBtn.textContent = "Login";
+      statusText.innerHTML = `விளம்பரம் பதிவிட <strong>Login</strong> செய்யவும். 1-வது விளம்பரம் இலவசம், 2-வது முதல் <strong>ரூ. 100</strong>.`;
+      ownerBtn.style.display = "inline-block";
+    }
+
+    const unread = notifications.filter(n => !n.read).length;
+    const badge = document.getElementById("notifBadge");
+    badge.textContent = unread;
+    badge.classList.toggle("show", unread > 0);
+  }
+
+  function renderAds() {
+    const q = document.getElementById("searchInput").value.toLowerCase();
+    const dist = document.getElementById("districtFilter").value;
+    const cat = document.getElementById("categoryFilter").value;
+    const grid = document.getElementById("adsGrid");
+
+    const filtered = ads.filter(ad => {
+      const matchQ = ad.title.toLowerCase().includes(q) || ad.brand.toLowerCase().includes(q);
+      const matchD = dist === "All Districts" || ad.district === dist;
+      const matchC = cat === "All Categories" || ad.category === cat;
+      return matchQ && matchD && matchC;
+    });
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `<p style="color:#666; grid-column:1/-1; text-align:center; padding:30px;">விளம்பரங்கள் எதுவும் இல்லை.</p>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map(ad => `
+      <div class="ad-card">
+        <div class="ad-body">
+          <span class="ad-cat">${ad.category}</span>
+          <div class="ad-title">${ad.title}</div>
+          <div class="ad-price">LKR ${Number(ad.price).toLocaleString()}</div>
+          <div class="ad-meta">🏷️ ${ad.brand} | 📍 ${ad.district}</div>
+          <div class="ad-meta">📞 ${ad.contact} • ${ad.date}</div>
+          <div class="ad-actions">
+            <a href="tel:${ad.contact}" class="btn-outline" style="background:#e3f2fd; color:#0d47a1;">${T[lang].call}</a>
+            <button class="btn-secondary" onclick="openChat(${ad.id})">${T[lang].chat}</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function toggleLang() {
+    lang = lang === "ta" ? "en" : "ta";
+    document.getElementById("langBtn").textContent = lang === "ta" ? "EN" : "தமிழ்";
+    document.getElementById("postFab").textContent = T[lang].postFab;
+    document.querySelectorAll("[data-t]").forEach(el => {
+      el.textContent = T[lang][el.getAttribute("data-t")];
+    });
+    renderAds();
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add("open"); }
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+  function openLoginModal() {
+    if (currentUser) {
+      currentUser = null;
+      saveState();
+      updateUI();
+      showToast("Logout ஆனது.");
+      return;
+    }
+    document.getElementById("otpStep1").style.display = "block";
+    document.getElementById("otpStep2").style.display = "none";
+    openModal("loginModal");
+  }
+
+  function sendOTP() {
+    const contact = document.getElementById("loginContact").value.trim();
+    if (!contact) return showToast("தொலைபேசி எண் அல்லது மின்னஞ்சல் உள்ளிடவும்!");
+    generatedOTP = String(Math.floor(100000 + Math.random() * 900000));
+    document.getElementById("otpHint").textContent = `Demo OTP sent to ${contact}: ${generatedOTP}`;
+    document.getElementById("otpStep1").style.display = "none";
+    document.getElementById("otpStep2").style.display = "block";
+  }
+
+  function verifyOTP() {
+    const code = document.getElementById("otpInput").value.trim();
+    if (code !== generatedOTP && code !== "123456") return showToast("தவறான OTP!");
+    const contact = document.getElementById("loginContact").value.trim();
+    currentUser = { contact, adCount: 0, isOwner: false };
+    saveState();
+    updateUI();
+    closeModal("loginModal");
+    showToast("✅ Login வெற்றி!");
+  }
+
+  function enableOwnerMode() {
+    currentUser = { contact: "Owner (Admin)", adCount: 0, isOwner: true };
+    saveState();
+    updateUI();
+    showToast("👑 Owner Free Mode செயல்படுத்தப்பட்டது!");
+  }
+
+  function handlePostClick() {
+    if (!currentUser) { openLoginModal(); return; }
+    document.getElementById("adContact").value = currentUser.isOwner ? "0770000000" : currentUser.contact;
+    const feeBox = document.getElementById("feeInfo");
+    const submitBtn = document.getElementById("submitAdBtn");
+
+    if (currentUser.isOwner) {
+      feeBox.textContent = "👑 Owner Mode: முற்றிலும் இலவசம்!";
+      submitBtn.textContent = "உடனே வெளியிடுக (Free)";
+    } else if (currentUser.adCount === 0) {
+      feeBox.textContent = "🎉 உங்கள் 1-வது விளம்பரம் இலவசம்!";
+      submitBtn.textContent = "இலவசமாக வெளியிடுக";
+    } else {
+      feeBox.style.background = "#fff3e0";
+      feeBox.style.color = "#e65100";
+      feeBox.textContent = "💳 கட்டணம்: ரூ. 100 (Card Payment)";
+      submitBtn.textContent = "Card Payment-க்கு செல்க (LKR 100)";
+    }
+    openModal("postModal");
+  }
+
+  function submitAdForm() {
+    const title = document.getElementById("adTitle").value.trim();
+    const brand = document.getElementById("adBrand").value.trim();
+    const category = document.getElementById("adCategory").value;
+    const district = document.getElementById("adDistrict").value;
+    const price = document.getElementById("adPrice").value.trim();
+    const contact = document.getElementById("adContact").value.trim();
+
+    if (!title || !brand || !price || !contact) return showToast("அனைத்து விவரங்களையும் நிரப்பவும்!");
+
+    pendingAd = {
+      id: Date.now(), title, brand, category, district, price, contact,
+      seller: currentUser.contact, date: "Just now"
+    };
+
+    closeModal("postModal");
+
+    if (currentUser.isOwner || currentUser.adCount === 0) {
+      publishAd(pendingAd, false);
+    } else {
+      openModal("payModal");
+    }
+  }
+
+  function processCardPayment() {
+    const num = document.getElementById("cardNumber").value.trim();
+    const exp = document.getElementById("cardExpiry").value.trim();
+    const cvv = document.getElementById("cardCvv").value.trim();
+    if (num.length < 12 || !exp || cvv.length < 3) return showToast("சரியான Card விவரங்களை உள்ளிடவும்!");
+
+    closeModal("payModal");
+    publishAd(pendingAd, true);
+  }
+
+  function publishAd(ad, paid) {
+    ads.unshift(ad);
+    if (!currentUser.isOwner) currentUser.adCount += 1;
+    notifications.unshift({
+      text: paid
+        ? `💳 LKR 100 Payment வெற்றி! "${ad.title}" விளம்பரம் வெளியிடப்பட்டது.`
+        : `✅ "${ad.title}" விளம்பரம் இலவசமாக வெளியிடப்பட்டது.`,
+      read: false, time: "Just now"
+    });
+    saveState();
+    updateUI();
+    renderAds();
+    showToast("✅ உங்கள் விளம்பரம் வெளியிடப்பட்டது!");
+    pendingAd = null;
+  }
+
+  function openChat(adId) {
+    const ad = ads.find(a => a.id === adId);
+    if (!ad) return;
+    activeChatAdId = adId;
+    document.getElementById("chatTitle").textContent = `💬 ${ad.title}`;
+    renderChatMessages();
+    openModal("chatModal");
+  }
+
+  function renderChatMessages() {
+    const box = document.getElementById("chatMessages");
+    const list = chats[activeChatAdId] || [];
+    if (list.length === 0) {
+      box.innerHTML = `<div style="text-align:center; color:#888; font-size:0.85rem; margin-top:40px;">உரையாடலைத் தொடங்குங்கள்...</div>`;
+      return;
+    }
+    box.innerHTML = list.map(m => `
+      <div class="msg ${m.self ? 'sent' : 'recv'}">
+        <div>${m.text}</div>
+        <div class="msg-meta">${m.sender} • ${m.time}</div>
+      </div>
+    `).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function sendChatMessage() {
+    const input = document.getElementById("chatInput");
+    const text = input.value.trim();
+    if (!text) return;
+    if (!chats[activeChatAdId]) chats[activeChatAdId] = [];
+    const sender = currentUser ? currentUser.contact : "Guest Buyer";
+    chats[activeChatAdId].push({ text, sender, self: true, time: "Now" });
+
+    const ad = ads.find(a => a.id === activeChatAdId);
+    notifications.unshift({
+      text: `💬 புதிய செய்தி ("${ad.title}"): ${text}`,
+      read: false, time: "Just now"
+    });
+
+    input.value = "";
+    saveState();
+    renderChatMessages();
+    updateUI();
+    showToast("🔔 விளம்பரதாரருக்கு Notification அனுப்பப்பட்டது!");
+  }
+
+  function openNotifModal() {
+    const list = document.getElementById("notifList");
+    if (notifications.length === 0) {
+      list.innerHTML = `<p style="text-align:center; color:#777; padding:20px;">புதிய Notification எதுவும் இல்லை.</p>`;
+    } else {
+      list.innerHTML = notifications.map(n => `
+        <div class="notif-item">${n.text}<div style="font-size:0.75rem; color:#888; margin-top:3px;">${n.time}</div></div>
+      `).join("");
+    }
+    notifications.forEach(n => n.read = true);
+    saveState();
+    updateUI();
+    openModal("notifModal");
+  }
+
+  initSelects();
+  updateUI();
+  renderAds();
+</script>
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+  import {
+    getDatabase, ref, push, set, onValue, update
+  } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
+  // உங்கள் Firebase Console config-ஐ இங்கே மாற்றவும்
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    databaseURL: "https://YOUR_PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  // 1. Live Ads Sync (எல்லோருக்கும் உடனே தெரியும்)
+  const adsRef = ref(db, "ads");
+  onValue(adsRef, (snapshot) => {
+    const data = snapshot.val();
+    if (!data) return;
+    window.ads = Object.entries(data)
+      .map(([key, val]) => ({ firebaseKey: key, ...val }))
+      .reverse();
+    if (typeof window.renderAds === "function") window.renderAds();
+  });
+
+  // புதிய விளம்பரத்தை Cloud-ல் சேர்க்க
+  window.publishAdToCloud = async function (ad) {
+    const newAdRef = push(adsRef);
+    await set(newAdRef, {
+      ...ad,
+      createdAt: Date.now()
+    });
+  };
+
+  // 2. Live Chat Sync (ஒவ்வொரு விளம்பரத்திற்கும் தனி room)
+  window.subscribeAdChat = function (adId, onMessages) {
+    const chatRef = ref(db, `chats/${adId}`);
+    return onValue(chatRef, (snapshot) => {
+      const data = snapshot.val();
+      const msgs = data ? Object.values(data) : [];
+      onMessages(msgs);
+    });
+  };
+
+  window.sendChatToCloud = async function (adId, messageObj) {
+    const msgRef = push(ref(db, `chats/${adId}`));
+    await set(msgRef, { ...messageObj, createdAt: Date.now() });
+
+    // விளம்பரதாரருக்கு Notification சேர்க்க
+    const notifRef = push(ref(db, `notifications/${adId}`));
+    await set(notifRef, {
+      text: `💬 புதிய செய்தி: ${messageObj.text}`,
+      read: false,
+      createdAt: Date.now()
+    });
+  };
+
+  // 3. Live Notifications Listener
+  const allNotifsRef = ref(db, "notifications");
+  onValue(allNotifsRef, (snapshot) => {
+    const data = snapshot.val();
+    if (!data) return;
+    const list = [];
+    Object.values(data).forEach((group) => {
+      Object.values(group || {}).forEach((n) => list.push(n));
+    });
+    list.sort((a, b) => b.createdAt - a.createdAt);
+    window.notifications = list;
+    if (typeof window.updateUI === "function") window.updateUI();
+  });
+</script>
+
+</body>
+</html>
